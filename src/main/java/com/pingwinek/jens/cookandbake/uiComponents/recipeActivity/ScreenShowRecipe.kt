@@ -4,24 +4,25 @@ import android.net.Uri
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Attachment
-import androidx.compose.material.icons.filled.Camera
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import com.pingwinek.jens.cookandbake.R
 import com.pingwinek.jens.cookandbake.models.ImageInfo
 import com.pingwinek.jens.cookandbake.models.Ingredient
@@ -31,6 +32,7 @@ import com.pingwinek.jens.cookandbake.uiComponents.pingwinekCooks.PingwinekCooks
 
 @Composable
 fun ScreenShowRecipe(
+    deviceLayout: PingwinekCooksComposableHelpers.DeviceLayout,
     tabMode: TabMode,
     recipeTitle: String,
     recipeDescription: String,
@@ -57,23 +59,13 @@ fun ScreenShowRecipe(
     onFinish: () -> Unit,
     exceptionMessage: String?,
 ) {
+    var titleInTopBar by remember { mutableStateOf(false) }
+
     var deleteTarget by remember {
         mutableStateOf<DeleteTarget>(DeleteTarget.NONE)
     }
 
     var ingredientsEditMode by remember { mutableStateOf(false) }
-    val fabMode by remember(tabMode, ingredientsEditMode) {
-        derivedStateOf {
-            if (tabMode == TabMode.INGREDIENTS
-                && !ingredientsEditMode) {
-                FabMode.ADD_INGREDIENT
-            } else if (tabMode == TabMode.IMAGE) {
-                FabMode.ADD_IMAGE
-            } else {
-                FabMode.NONE
-            }
-        }
-    }
 
     val attachmentPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -83,11 +75,8 @@ fun ScreenShowRecipe(
         }
     }
 
-    val fabIcon = Icons.Filled.Add
-    val fabIconLabel = when (fabMode) {
-        FabMode.ADD_INGREDIENT -> stringResource(R.string.plus_new_ingredient)
-        FabMode.ADD_IMAGE -> "addImage"
-        FabMode.NONE -> ""
+    val onTitleInTopBarChanged: (Boolean) -> Unit = {
+        inTopBar -> titleInTopBar = inTopBar
     }
 
     val onIngredientFunctionsMode: (Boolean) -> Unit = {
@@ -138,16 +127,6 @@ fun ScreenShowRecipe(
 
     val onDeleteAttachment: () -> Unit = {
         deleteTarget = DeleteTarget.ATTACHMENT
-    }
-
-    val onFabClicked: () -> Unit = {
-        when (fabMode) {
-            FabMode.ADD_INGREDIENT -> {
-                onEditIngredient(null)
-            }
-            FabMode.ADD_IMAGE -> {}
-            FabMode.NONE -> {}
-        }
     }
 
     val optionBack = PingwinekCooksComposableHelpers.OptionItem(
@@ -211,24 +190,19 @@ fun ScreenShowRecipe(
         }
     }.toList()
 
-    val fabMenuItems by remember(fabMode) {
-        derivedStateOf {
-            if (fabMode == FabMode.ADD_IMAGE) {
-                listOf(
-                    PingwinekCooksComposableHelpers.OptionItem(
-                        labelResourceId = R.string.take_picture,
-                        icon = Icons.Filled.Camera,
-                        onClick = { onAddImage(true) }
-                    ),
-                    PingwinekCooksComposableHelpers.OptionItem(
-                        labelResourceId = R.string.choose_from_gallery,
-                        icon = Icons.Filled.Image,
-                        onClick = { onAddImage(false) }
-                    )
-                )
-            } else {
-                listOf()
-            }
+    val title: @Composable () -> Unit = {
+        if (deviceLayout == PingwinekCooksComposableHelpers.DeviceLayout.SmartphoneLandscape) {
+            AnimatedVisibility(
+                visible = titleInTopBar,
+                enter = fadeIn() + slideInVertically { it / 2 },
+                exit = fadeOut()
+            ) { Text(
+                text = recipeTitle,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            ) }
+        } else {
+          Text("")
         }
     }
 
@@ -241,27 +215,20 @@ fun ScreenShowRecipe(
     }
 
     PingwinekCooksScaffold(
-        title = "",
+        title = title,
+        deviceLayout = deviceLayout,
         optionItemLeft = optionBack,
         optionItemMid = optionEditRecipe,
         showDropDown = true,
         dropDownOptions = dropDownOptions,
         navigationBarVisible = false,
-        showFab = (fabMode != FabMode.NONE),
-        fabIcon = fabIcon,
-        fabIconLabel = fabIconLabel,
-        fabContainerColor = MaterialTheme.colorScheme.primary,
-        fabIconColor = MaterialTheme.colorScheme.onPrimary,
-        fabContainerSecondaryColor = MaterialTheme.colorScheme.primaryContainer,
-        fabIconSecondaryColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        fabMenuItems = fabMenuItems,
-        onFabClicked = onFabClicked,
         snackbarMessage = exceptionMessage,
         onHasShownSnackbar = onHasShownSnackBar
     ) { paddingValues ->
         ScaffoldShowRecipe(
             paddingValues = paddingValues,
             tabMode = tabMode,
+            deviceLayout = deviceLayout,
             recipeTitle = recipeTitle,
             recipeDescription = recipeDescription,
             recipeInstruction = recipeInstruction,
@@ -270,12 +237,15 @@ fun ScreenShowRecipe(
             ingredients = ingredients,
             imageGalleryInfos = imageGalleryInfos,
             isLoadingAttachment = isLoadingAttachment,
+            onTitleInTopBarChanged = onTitleInTopBarChanged,
             onAttachmentClicked = loadAttachment,
             onChangeSortIngredient = bulkUpdateIngredients,
             onEditIngredient = onEditIngredient,
+            onAddIngredient = { onEditIngredient(null) },
             onDeleteIngredient = onDeleteIngredient,
             onIngredientFunctionsMode = onIngredientFunctionsMode,
             onImageSelected = onImageSelected,
+            onAddImage = onAddImage,
             onTabModeChange = onTabModeChange,
         )
     }

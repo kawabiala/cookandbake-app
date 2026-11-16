@@ -9,7 +9,6 @@ import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.MenuItemColors
-import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarColors
 import androidx.compose.material3.TopAppBarDefaults
@@ -26,24 +25,22 @@ import java.util.LinkedList
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PingwinekCooksTopAppBar(
-    title: String = "",
+    title: @Composable () -> Unit = {},
     showDropDown: Boolean = false,
-    dropDownOptions: List<PingwinekCooksComposableHelpers.OptionItem> = LinkedList<PingwinekCooksComposableHelpers.OptionItem>(),
+    dropDownOptions: List<PingwinekCooksComposableHelpers.OptionItem> = LinkedList(),
     optionItemLeft: PingwinekCooksComposableHelpers.OptionItem? = null,
     optionItemMid: PingwinekCooksComposableHelpers.OptionItem? = null,
     optionItemRight: PingwinekCooksComposableHelpers.OptionItem? = null,
     dropDownItemColors: MenuItemColors = MenuDefaults.itemColors(),
-    dropDownMenuColor: Color = MenuDefaults.containerColor, //MaterialTheme.colorScheme.surfaceContainer,
+    dropDownMenuColor: Color = MenuDefaults.containerColor,
     topBarColors: TopAppBarColors = TopAppBarDefaults.topAppBarColors(),
-    topBarIconButtonColors: IconButtonColors = IconButtonDefaults.iconButtonColors()// filledIconButtonColors()
+    topBarIconButtonColors: IconButtonColors = IconButtonDefaults.iconButtonColors()
 ) {
     var expanded by remember { mutableStateOf(false) }
 
     TopAppBar(
         colors = topBarColors,
-        title = {
-            Text(title)
-        },
+        title = title,
         navigationIcon = {
             optionItemLeft?.let {
                 IconButton(
@@ -96,3 +93,4 @@ fun PingwinekCooksTopAppBar(
             }
         })
 }
+

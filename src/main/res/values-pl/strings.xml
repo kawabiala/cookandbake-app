@@ -96,6 +96,7 @@
     <string name="edit_ingredient">Edytować składnik</string>
     <string name="delete_ingredient">Zmazać składnik</string>
     <string name="isGroupHeader">Grupa składników</string>
+    <string name="add_ingredient">Dodać składnik</string>
 
     <string name="instruction">Instrukcja</string>
     <string name="write_instruction">Teraz instrukcję skompletować</string>

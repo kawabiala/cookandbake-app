@@ -36,6 +36,7 @@ import com.pingwinek.jens.cookandbake.uiComponents.pingwinekCooks.PingwinekCooks
 import com.pingwinek.jens.cookandbake.uiComponents.pingwinekCooks.PingwinekCooksScaffold
 import com.pingwinek.jens.cookandbake.uiComponents.recipeListingActivity.CategoriesDrawerSheet
 import com.pingwinek.jens.cookandbake.uiComponents.recipeListingActivity.ScaffoldContent
+import com.pingwinek.jens.cookandbake.uiComponents.rememberDeviceLayout
 import com.pingwinek.jens.cookandbake.viewModels.AuthenticationViewModel
 import com.pingwinek.jens.cookandbake.viewModels.RecipeListingViewModel
 import kotlinx.coroutines.launch
@@ -137,7 +138,7 @@ class RecipeListingActivity : AppCompatActivity() {
         setContent {
 
             PingwinekCooksAppTheme {
-
+                val deviceLayout = rememberDeviceLayout()
                 val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
 
                 val scope = rememberCoroutineScope()
@@ -206,6 +207,7 @@ class RecipeListingActivity : AppCompatActivity() {
 
                     PingwinekCooksScaffold(
                         title = "PingwinekCooks",
+                        deviceLayout = deviceLayout,
                         showDropDown = true,
                         dropDownOptions = listOf(
                             optionItemPrivacy,

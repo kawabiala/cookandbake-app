@@ -5,14 +5,19 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableFloatState
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -20,42 +25,167 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
 import androidx.compose.ui.zIndex
+import kotlinx.coroutines.flow.distinctUntilChanged
 
-/**
- * List, that provides drag and drop functionality of list items.
- *
- * An item of the list is draggable, if it is active. To provide the vertical offset of the dragging and the stop, use the
- * draggable modifier. It can be attached to any element inside the item. It will result in dragging the whole item.
- * Letting an item drop, results in resorting of the list and deactivates the item.
- *
- * @param spacing: the spacing between list items
- * @param listContent: expects a list of items
- * @param key: function defining how to derive a key from an item
- * @param sort: function providing the sorting position as Integer
- * @param activeItem: the active item or null, if no item is active
- * @param onChangeActiveItem: use this function to indicate a change of the active item; provide null for deactivation of any items
- * @param onChangeSort: returns the a map of items that have changed their sort order with the items as keys and the new sort order as values
- * @param itemComposable: the composable to be rendered per item; receives as parameters the item, the activation status, functions to indicate change of activation status, vertical change of drag position and stop of dragging
- */
 @Composable
-fun <T : Any> DragAndDropList(
+fun <T: Any> DragAndDropList(
+    spacing: Dp = 0.dp,
+    listContent: List<T>,
+    key: (T) -> Any,
+    sort: (T) -> Int,
+    activeItem: T?,
+    onFirstVisibleIndexChanged: (Int) -> Unit = {},
+    onFirstVisibleScrollOffsetChanged: (Int) -> Unit = {},
+    onChangeActiveItem: (T?) -> Unit,
+    onChangeSort: (Map<T, Int>) -> Unit,
+    header: @Composable () -> Unit = {},
+    footer: @Composable () -> Unit = {},
+    itemComposable: @Composable (t: T, active: Boolean, onChangeActive: () -> Unit, onDrag: (Float) -> Unit, onDragStopped: () -> Unit) -> Unit
+) {
+    val lazyListState = rememberLazyListState()
+    val onFirstVisibleIndexCallback by rememberUpdatedState(onFirstVisibleIndexChanged)
+    val onFirstVisibleScrollOffsetCallback by rememberUpdatedState(onFirstVisibleScrollOffsetChanged)
+
+    val dragAndDropState = rememberDragAndDropState(
+        spacing = spacing,
+        listContent = listContent,
+        key = key,
+        sort = sort,
+        activeItem = activeItem,
+        onChangeActiveItem = onChangeActiveItem,
+        onChangeSort = onChangeSort
+    )
+
+    LaunchedEffect(lazyListState) {
+        snapshotFlow { lazyListState.firstVisibleItemIndex }
+            .distinctUntilChanged()
+            .collect { index ->
+                onFirstVisibleIndexCallback(index)
+            }
+    }
+    LaunchedEffect(lazyListState) {
+        snapshotFlow { lazyListState.firstVisibleItemScrollOffset }
+            .distinctUntilChanged()
+            .collect { offset ->
+                onFirstVisibleScrollOffsetCallback(offset)
+            }
+    }
+
+    LazyColumn(
+        state = lazyListState,
+        verticalArrangement = Arrangement.spacedBy(spacing)
+    ) {
+        item {
+            header()
+        }
+
+        dragAndDropItems(
+            state = dragAndDropState,
+            itemComposable = itemComposable
+        )
+
+        item {
+            footer()
+        }
+    }
+}
+
+@Composable
+fun <T: Any> rememberDragAndDropState(
     spacing: Dp = 0.dp,
     listContent: List<T>,
     key: (T) -> Any,
     sort: (T) -> Int,
     activeItem: T?,
     onChangeActiveItem: (T?) -> Unit,
-    onChangeSort: (Map<T, Int>) -> Unit,
+    onChangeSort: (Map<T, Int>) -> Unit
+): DragAndDropState<T> {
+    val density = LocalDensity.current
+    val offsetYState = remember(listContent) { mutableFloatStateOf(0f) }
+    val temporaryRankState = remember(listContent) { mutableStateOf<Int?>(null) }
+    val mapOffsetsYState =
+        remember(listContent) { mutableStateOf(listContent.associateBy({ it }, { 0f })) }
+
+    return remember(
+        listContent,
+        activeItem,
+        spacing
+    ) {
+        DragAndDropState(
+            spacing = spacing,
+            listContent = listContent,
+            key = key,
+            sort = sort,
+            activeItem = activeItem,
+            onChangeActiveItem = onChangeActiveItem,
+            onChangeSort = onChangeSort,
+            density = density,
+            offsetYState = offsetYState,
+            temporaryRankState = temporaryRankState,
+            mapOffsetsYState = mapOffsetsYState
+        )
+    }
+}
+
+fun <T: Any> LazyListScope.dragAndDropItems(
+    state: DragAndDropState<T>,
     itemComposable: @Composable (t: T, active: Boolean, onChangeActive: () -> Unit, onDrag: (Float) -> Unit, onDragStopped: () -> Unit) -> Unit
 ) {
-    val density = LocalDensity.current
 
-    val lazyListState = rememberLazyListState()
+    items(
+            items = state.sortedEntries,
+            key = { entry -> state.key(entry.key) }
+    ) { entry ->
+        val zIndex = if (entry.key == state.activeItem) 1f else 0f
+        val shadow = state.density.run { (if (entry.key == state.activeItem) 10f else 0f).toDp() }
+        val localOffsetY = if (entry.key == state.activeItem) state.offsetY else (state.mapOffsetsY[entry.key] ?: 0f)
 
+        val changeActive = fun() {
+            state.onChangeActive(if (entry == state.activeItem) null else entry.key)
+        }
+
+        Box(
+            modifier = Modifier
+                .onGloballyPositioned { coordinates ->
+                    state.reportPosition(
+                        entry.key,
+                        coordinates.positionInRoot().y,
+                        coordinates.boundsInRoot().height
+                    )
+                }
+                .offset { Offset(0f, localOffsetY).round() }
+                .zIndex(zIndex)
+                .shadow(shadow)
+        ) {
+            itemComposable(
+                entry.key,
+                entry.key == state.activeItem,
+                changeActive,
+                state.onDrag,
+                state.onDragStopped
+            )
+        }
+    }
+}
+
+class DragAndDropState<T: Any>(
+    val spacing: Dp = 0.dp,
+    val listContent: List<T>,
+    val key: (T) -> Any,
+    val sort: (T) -> Int,
+    val activeItem: T?,
+    val onChangeActiveItem: (T?) -> Unit,
+    val onChangeSort: (Map<T, Int>) -> Unit,
+    val density: Density,
+    private val offsetYState: MutableFloatState,
+    private val temporaryRankState: MutableState<Int?>,
+    private val mapOffsetsYState: MutableState<Map<T, Float>>
+) {
     data class SortItem(
         val sort: Int,
         var y: Float? = null,
@@ -63,30 +193,42 @@ fun <T : Any> DragAndDropList(
         val offsetY: Float = 0f
     )
 
+    var offsetY: Float
+        get() = offsetYState.floatValue
+        set(value) {
+            offsetYState.floatValue = value
+        }
+
+    var temporaryRank: Int?
+        get() = temporaryRankState.value
+        set(value) {
+            temporaryRankState.value = value
+        }
+
+    var mapOffsetsY: Map<T, Float>
+        get() = mapOffsetsYState.value
+        set(value) {
+            mapOffsetsYState.value = value
+        }
+
+    val sortedEntries: List<Map.Entry<T, SortItem>>
+        get() = mappedContent.entries.sortedBy { entry -> entry.value.sort }
+
     val mappedContent: MutableMap<T, SortItem> = mutableMapOf<T, SortItem>().also { map ->
         listContent.sortedBy { t -> sort(t) }.forEachIndexed { index, t ->
-            map.put(t, SortItem(index))
+            map[t] = SortItem(index)
         }
     }
 
-    var mapOffsetsY: Map<T, Float> by remember(listContent) {
-        mutableStateOf(
-            listContent.associateBy({it}, {0f})
-        )
-    }
-
-    var offsetY: Float by remember(listContent) { mutableFloatStateOf(0f) }
-    var temporaryRank: Int? by remember(listContent) { mutableStateOf(null) }
-
-    fun getSort (positionY: Float): Int {
-            var rank = 0
+    fun getSort(positionY: Float): Int {
+        var rank = 0
         val sorted = mappedContent.entries.sortedBy { entry ->
             entry.value.sort
         }.mapNotNull { entry ->
             entry.value.y?.let { _ -> entry }
         }
 
-        for (item in 1..< sorted.size) {
+        for (item in 1..<sorted.size) {
             val posYLower = sorted[item - 1].value.y!!
             val posYHigher = sorted[item].value.y!!
             val midPosY = posYLower + (posYHigher - posYLower) / 2
@@ -130,7 +272,7 @@ fun <T : Any> DragAndDropList(
         onChangeActiveItem(activeItem)
     }
 
-    val onDrag = fun (deltaOffsetY: Float) {
+    val onDrag = fun(deltaOffsetY: Float) {
         activeItem?.let {
             mappedContent[it]?.let { ai ->
 
@@ -163,13 +305,13 @@ fun <T : Any> DragAndDropList(
                 val oldSort = entry.value.sort
 
                 if (oldSort == oldRank) {
-                    Pair(entry.key,tr)
-                } else if (oldSort in (oldRank+1)..tr ) {
+                    Pair(entry.key, tr)
+                } else if (oldSort in (oldRank + 1)..tr) {
                     preliminaryOffsetY += ((entry.value.height ?: 0f) + spacingFloat)
-                    Pair (entry.key,oldSort-1)
+                    Pair(entry.key, oldSort - 1)
                 } else if (oldSort in tr..<oldRank) {
                     preliminaryOffsetY -= ((entry.value.height ?: 0f) + spacingFloat)
-                    Pair(entry.key,oldSort+1)
+                    Pair(entry.key, oldSort + 1)
                 } else {
                     Pair(entry.key, oldSort)
                 }
@@ -184,39 +326,5 @@ fun <T : Any> DragAndDropList(
     val reportPosition: (T, Float, Float) -> Unit = { t, positionY, height ->
         mappedContent[t]?.y = positionY
         mappedContent[t]?.height = height
-    }
-
-    LazyColumn(
-        state = lazyListState,
-        verticalArrangement = Arrangement.spacedBy(spacing)
-    ) {
-
-        items(
-            items = mappedContent.entries.sortedBy { entry -> entry.value.sort }
-        ) {
-            entry ->
-
-            val zIndex = if (entry.key == activeItem) 1f else 0f
-            val shadow = density.run { (if (entry.key == activeItem) 10f else 0f).toDp() }
-            val localOffsetY = if (entry.key == activeItem) offsetY else (mapOffsetsY[entry.key] ?: 0f)
-
-            val changeActive = fun() {
-                onChangeActive(if (entry == activeItem) null else entry.key)
-            }
-
-            Box(
-                modifier = Modifier
-                    .onGloballyPositioned { coordinates ->
-                        reportPosition(entry.key, coordinates.positionInRoot().y, coordinates.boundsInRoot().height)
-                    }
-                    .offset { Offset(0f, localOffsetY).round() }
-                    .zIndex(zIndex)
-                    .shadow(shadow)
-            ) {
-                itemComposable(entry.key, entry.key == activeItem, changeActive, onDrag, onDragStopped)
-            }
-
-        }
-
     }
 }

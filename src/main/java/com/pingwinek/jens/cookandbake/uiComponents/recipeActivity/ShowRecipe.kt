@@ -3,39 +3,37 @@ package com.pingwinek.jens.cookandbake.uiComponents.recipeActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidthIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Attachment
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.pingwinek.jens.cookandbake.R
 import com.pingwinek.jens.cookandbake.uiComponents.pingwinekCooks.SpacerSmall
 
 @Composable
 fun ShowRecipe(
-    paddingValues: PaddingValues,
     recipeTitle: String,
     recipeDescription: String,
     labels: List<String>,
     hasAttachment: Boolean,
     isAttachmentLoading: Boolean,
+    onTitleHeightChanged: (Int) -> Unit = {},
     onAttachmentClicked: () -> Unit,
 ) {
 
@@ -45,12 +43,7 @@ fun ShowRecipe(
 
         Row(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    top = paddingValues.calculateTopPadding(),
-                    start = paddingValues.calculateStartPadding(LayoutDirection.Ltr),
-                    end = paddingValues.calculateEndPadding(LayoutDirection.Ltr)
-                ),
+                .fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column(
@@ -61,6 +54,9 @@ fun ShowRecipe(
                     style = MaterialTheme.typography.titleMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.onSizeChanged {
+                        size -> onTitleHeightChanged(size.height)
+                    },
                     text = recipeTitle
                 )
 
@@ -72,19 +68,6 @@ fun ShowRecipe(
                         text = recipeDescription
                     )
                 }
-
-                if (isAttachmentLoading) {
-                    CircularProgressIndicator()
-                } else if (hasAttachment) {
-                    IconButton(
-                        onClick = onAttachmentClicked
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Attachment,
-                            contentDescription = stringResource(R.string.show_attachment)
-                        )
-                    }
-                }
             }
         }
 
@@ -92,14 +75,10 @@ fun ShowRecipe(
 
         Row(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    start = paddingValues.calculateStartPadding(LayoutDirection.Ltr),
-                    end = paddingValues.calculateEndPadding(LayoutDirection.Ltr)
-                ),
+                .fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            if (labels.isNotEmpty()) {
+            if (labels.isNotEmpty() || isAttachmentLoading || hasAttachment) {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -119,8 +98,39 @@ fun ShowRecipe(
                             shape = RoundedCornerShape(16.dp)
                         )
                     }
+                    if (hasAttachment) {
+                        AttachmentLabel(
+                            isAttachmentLoading = isAttachmentLoading,
+                            onClick = onAttachmentClicked
+                        )
+                    }
                 }
             }
         }
     }
+}
+
+@Composable
+fun AttachmentLabel(
+    isAttachmentLoading: Boolean,
+    onClick: () -> Unit
+) {
+    AssistChip(
+        onClick = onClick,
+        enabled = !isAttachmentLoading,
+        label = { Text(stringResource(R.string.show_attachment)) },
+        leadingIcon = {
+            if (isAttachmentLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(AssistChipDefaults.IconSize),
+                    strokeWidth = 2.dp
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Filled.Attachment,
+                    contentDescription = stringResource(R.string.show_attachment)
+                )
+            }
+        }
+    )
 }

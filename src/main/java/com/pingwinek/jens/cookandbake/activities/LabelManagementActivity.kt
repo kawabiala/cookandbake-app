@@ -18,6 +18,7 @@ import com.pingwinek.jens.cookandbake.uiComponents.PingwinekCooksComposableHelpe
 import com.pingwinek.jens.cookandbake.uiComponents.labelManagementActivity.ScaffoldContent
 import com.pingwinek.jens.cookandbake.uiComponents.pingwinekCooks.PingwinekCooksAppTheme
 import com.pingwinek.jens.cookandbake.uiComponents.pingwinekCooks.PingwinekCooksScaffold
+import com.pingwinek.jens.cookandbake.uiComponents.rememberDeviceLayout
 import com.pingwinek.jens.cookandbake.viewModels.LabelManagementViewModel
 
 class LabelManagementActivity : AppCompatActivity() {
@@ -60,6 +61,7 @@ class LabelManagementActivity : AppCompatActivity() {
         setContent {
 
             PingwinekCooksAppTheme {
+                val deviceLayout = rememberDeviceLayout()
 
                 val tagsWithCount by tagListData.observeAsState()
                 var tagEditMode by remember(tagsWithCount) { mutableStateOf(TagEditMode.SHOW) }
@@ -77,6 +79,7 @@ class LabelManagementActivity : AppCompatActivity() {
 
                 PingwinekCooksScaffold(
                     title = getString(R.string.manage_labels),
+                    deviceLayout = deviceLayout,
                     optionItemLeft = optionBack,
                     optionItemRight = if (tagEditMode == TagEditMode.SHOW) optionAdd else null,
                     navigationBarVisible = false,

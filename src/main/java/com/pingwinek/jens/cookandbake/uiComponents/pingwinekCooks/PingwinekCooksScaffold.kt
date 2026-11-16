@@ -1,5 +1,7 @@
 package com.pingwinek.jens.cookandbake.uiComponents.pingwinekCooks
 
+import android.app.Activity
+import android.content.ContextWrapper
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,7 +17,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
@@ -23,10 +24,16 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarItemColors
 import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.NavigationRailItemColors
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaults
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,15 +42,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import com.pingwinek.jens.cookandbake.uiComponents.PingwinekCooksComposableHelpers
 import com.pingwinek.jens.cookandbake.uiComponents.spacing
 import java.util.LinkedList
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PingwinekCooksScaffold(
-    title: String,
+    title: @Composable () -> Unit = {},
+    deviceLayout: PingwinekCooksComposableHelpers.DeviceLayout,
     showDropDown: Boolean = false,
     dropDownOptions: List<PingwinekCooksComposableHelpers.OptionItem> = LinkedList(),
     optionItemLeft: PingwinekCooksComposableHelpers.OptionItem? = null,
@@ -67,6 +79,31 @@ fun PingwinekCooksScaffold(
     onHasShownSnackbar: () -> Unit = {},
     scaffoldContent: @Composable (PaddingValues) -> Unit = {}
 ) {
+    val view = LocalView.current
+    val context = LocalContext.current
+
+    DisposableEffect(deviceLayout) {
+        var currentContext = context
+        while (currentContext is ContextWrapper) {
+            if (currentContext is Activity) break
+            currentContext = currentContext.baseContext
+        }
+        val window = (currentContext as? Activity)?.window
+
+        if (window != null && deviceLayout == PingwinekCooksComposableHelpers.DeviceLayout.SmartphoneLandscape) {
+            val insetsController = WindowCompat.getInsetsController(window, view)
+            insetsController.hide(WindowInsetsCompat.Type.statusBars())
+            insetsController.systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+
+            onDispose {
+                insetsController.show(WindowInsetsCompat.Type.statusBars())
+            }
+        } else {
+            onDispose {}
+        }
+    }
+
     val bottomPadding = if (navigationBarVisible) {
         PaddingValues()
     } else {
@@ -91,62 +128,166 @@ fun PingwinekCooksScaffold(
         disabledTextColor = NavigationBarItemDefaults.colors().disabledTextColor
     )
 
-    Scaffold(
-        modifier = Modifier
-            .padding(bottomPadding),
-        contentWindowInsets = WindowInsets(
-            MaterialTheme.spacing.mainWindowPadding.value.toInt(),
-            MaterialTheme.spacing.mainWindowPadding.value.toInt(),
-            MaterialTheme.spacing.mainWindowPadding.value.toInt(),
-            MaterialTheme.spacing.mainWindowPadding.value.toInt(),
-        ),
-        snackbarHost = {
-            Snackbar(
-                snackbarMessage = snackbarMessage,
-                onHasShown = onHasShownSnackbar
-            )
-       },
-        topBar = {
-            PingwinekCooksTopAppBar(
-                title = title,
-                showDropDown = showDropDown,
-                dropDownOptions = dropDownOptions,
-                optionItemLeft = optionItemLeft,
-                optionItemMid = optionItemMid,
-                optionItemRight = optionItemRight,
-                topBarColors = topAppBarColors,
-            )
-        },
-        bottomBar = {
+    val navigationRailItemColors = NavigationRailItemColors(
+        selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        selectedTextColor = NavigationBarItemDefaults.colors().selectedTextColor,
+        selectedIndicatorColor = MaterialTheme.colorScheme.primaryContainer,
+        unselectedIconColor = NavigationBarItemDefaults.colors().unselectedIconColor,
+        unselectedTextColor = NavigationBarItemDefaults.colors().unselectedTextColor,
+        disabledIconColor = NavigationBarItemDefaults.colors().disabledIconColor,
+        disabledTextColor = NavigationBarItemDefaults.colors().disabledTextColor
+    )
+
+    val navigationSuiteItemColors = NavigationSuiteDefaults.itemColors(
+        navigationBarItemColors,
+        navigationRailItemColors
+    )
+
+    val navigationSuiteColors = NavigationSuiteDefaults.colors(
+        navigationBarContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+        navigationRailContainerColor = MaterialTheme.colorScheme.surfaceContainer
+    )
+
+    val layoutType = with(currentWindowAdaptiveInfoV2()) {
+        if (!navigationBarVisible) {
+            NavigationSuiteType.None
+        } else if (deviceLayout == PingwinekCooksComposableHelpers.DeviceLayout.SmartphonePortrait) {
+            NavigationSuiteType.NavigationBar
+        } else {
+            NavigationSuiteType.NavigationRail
+        }
+    }
+
+    NavigationSuiteScaffold(
+        layoutType = layoutType,
+        navigationSuiteColors = navigationSuiteColors,
+        navigationSuiteItems = {
             if (navigationBarVisible) {
-                PingwinekCooksNavigationBar(
-                    selectedItem = selectedNavigationBarItem,
-                    enabled = navigationBarEnabled,
-                    navigationBarItemColors = navigationBarItemColors,
-                    menuItems = navigationBarItems,
-                    onSelectedItemChange = onSelectedNavigationItemChange
-                )
-            }
-        },
-        floatingActionButton = {
-            if (showFab && fabIcon != null) {
-                FloatingActionButtonMenu(
-                    visible = !fabMenuItems.isEmpty(),
-                    fabContainerColor = fabContainerColor,
-                    fabIconColor = fabIconColor,
-                    fabIconLabel = fabIconLabel,
-                    fabIcon = fabIcon,
-                    fabContainerSecondaryColor = fabContainerSecondaryColor,
-                    fabIconSecondaryColor = fabIconSecondaryColor,
-                    fabMenuItems = fabMenuItems,
-                    onFabClicked = onFabClicked
-                )
+                navigationBarItems.forEachIndexed { index, menuItem ->
+                    item(
+                        selected = selectedNavigationBarItem == index && navigationBarEnabled,
+                        onClick = {
+                            onSelectedNavigationItemChange(index)
+                            menuItem.onClick()
+                        },
+                        icon = {
+                            Icon(
+                                imageVector = menuItem.icon,
+                                contentDescription = stringResource(menuItem.labelResourceId)
+                            )
+                        },
+                        label = {
+                            Text(
+                                text = stringResource(menuItem.labelResourceId)
+                            )
+                        },
+                        enabled = navigationBarEnabled,
+                        colors = navigationSuiteItemColors
+                    )
+                }
             }
         }
-    ) { paddingValues ->
-        scaffoldContent(paddingValues)
+    ) {
+
+        Scaffold(
+            modifier = Modifier
+                .padding(bottomPadding),
+            contentWindowInsets = WindowInsets(
+                MaterialTheme.spacing.mainWindowPadding.value.toInt(),
+                MaterialTheme.spacing.mainWindowPadding.value.toInt(),
+                MaterialTheme.spacing.mainWindowPadding.value.toInt(),
+                MaterialTheme.spacing.mainWindowPadding.value.toInt(),
+            ),
+            snackbarHost = {
+                Snackbar(
+                    snackbarMessage = snackbarMessage,
+                    onHasShown = onHasShownSnackbar
+                )
+            },
+            topBar = {
+                PingwinekCooksTopAppBar(
+                    title = title,
+                    showDropDown = showDropDown,
+                    dropDownOptions = dropDownOptions,
+                    optionItemLeft = optionItemLeft,
+                    optionItemMid = optionItemMid,
+                    optionItemRight = optionItemRight,
+                    topBarColors = topAppBarColors,
+                )
+            },
+            floatingActionButton = {
+                if (showFab && fabIcon != null) {
+                    FloatingActionButtonMenu(
+                        visible = fabMenuItems.isNotEmpty(),
+                        fabContainerColor = fabContainerColor,
+                        fabIconColor = fabIconColor,
+                        fabIconLabel = fabIconLabel,
+                        fabIcon = fabIcon,
+                        fabContainerSecondaryColor = fabContainerSecondaryColor,
+                        fabIconSecondaryColor = fabIconSecondaryColor,
+                        fabMenuItems = fabMenuItems,
+                        onFabClicked = onFabClicked
+                    )
+                }
+            }
+        ) { paddingValues ->
+            scaffoldContent(paddingValues)
+        }
     }
 }
+
+@Composable
+fun PingwinekCooksScaffold(
+    title: String,
+    deviceLayout: PingwinekCooksComposableHelpers.DeviceLayout,
+    showDropDown: Boolean = false,
+    dropDownOptions: List<PingwinekCooksComposableHelpers.OptionItem> = LinkedList(),
+    optionItemLeft: PingwinekCooksComposableHelpers.OptionItem? = null,
+    optionItemMid: PingwinekCooksComposableHelpers.OptionItem? = null,
+    optionItemRight: PingwinekCooksComposableHelpers.OptionItem? = null,
+    selectedNavigationBarItem: Int = 0,
+    navigationBarVisible: Boolean = true,
+    navigationBarEnabled: Boolean = false,
+    navigationBarItems: List<PingwinekCooksComposableHelpers.OptionItem> = LinkedList(),
+    onSelectedNavigationItemChange: (Int) -> Unit = {},
+    showFab: Boolean = false,
+    fabIcon: ImageVector? = null,
+    fabIconLabel: String = "",
+    fabContainerColor: Color = FloatingActionButtonDefaults.containerColor,
+    fabIconColor: Color = IconButtonDefaults.iconButtonColors().contentColor,
+    fabContainerSecondaryColor: Color = FloatingActionButtonDefaults.containerColor,
+    fabIconSecondaryColor: Color = IconButtonDefaults.iconButtonColors().contentColor,
+    fabMenuItems: List<PingwinekCooksComposableHelpers.OptionItem> = listOf(),
+    onFabClicked: () -> Unit = {},
+    snackbarMessage: String? = null,
+    onHasShownSnackbar: () -> Unit = {},
+    scaffoldContent: @Composable (PaddingValues) -> Unit = {}
+) = PingwinekCooksScaffold(
+    title = { Text(title) },
+    deviceLayout = deviceLayout,
+    showDropDown = showDropDown,
+    dropDownOptions = dropDownOptions,
+    optionItemLeft = optionItemLeft,
+    optionItemMid = optionItemMid,
+    optionItemRight = optionItemRight,
+    selectedNavigationBarItem = selectedNavigationBarItem,
+    navigationBarVisible = navigationBarVisible,
+    navigationBarEnabled = navigationBarEnabled,
+    navigationBarItems = navigationBarItems,
+    onSelectedNavigationItemChange = onSelectedNavigationItemChange,
+    showFab = showFab,
+    fabIcon = fabIcon,
+    fabIconLabel = fabIconLabel,
+    fabContainerColor = fabContainerColor,
+    fabIconColor = fabIconColor,
+    fabContainerSecondaryColor = fabContainerSecondaryColor,
+    fabIconSecondaryColor = fabIconSecondaryColor,
+    fabMenuItems = fabMenuItems,
+    onFabClicked = onFabClicked,
+    snackbarMessage = snackbarMessage,
+    onHasShownSnackbar = onHasShownSnackbar,
+    scaffoldContent = scaffoldContent
+)
 
 @Composable
 fun FloatingActionButtonMenu(

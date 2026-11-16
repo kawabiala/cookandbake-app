@@ -15,6 +15,7 @@ import com.pingwinek.jens.cookandbake.uiComponents.PingwinekCooksComposableHelpe
 import com.pingwinek.jens.cookandbake.uiComponents.pingwinekCooks.PingwinekCooksAppTheme
 import com.pingwinek.jens.cookandbake.uiComponents.pingwinekCooks.PingwinekCooksScaffold
 import com.pingwinek.jens.cookandbake.uiComponents.pingwinekCooks.WebView
+import com.pingwinek.jens.cookandbake.uiComponents.rememberDeviceLayout
 
 class ImpressumActivity : AppCompatActivity() {
 
@@ -29,8 +30,11 @@ class ImpressumActivity : AppCompatActivity() {
 
         setContent {
             PingwinekCooksAppTheme {
+                val deviceLayout = rememberDeviceLayout()
+
                 PingwinekCooksScaffold(
                     title = title,
+                    deviceLayout = deviceLayout,
                     navigationBarVisible = false,
                     optionItemRight = PingwinekCooksComposableHelpers.OptionItem(
                         R.string.close,

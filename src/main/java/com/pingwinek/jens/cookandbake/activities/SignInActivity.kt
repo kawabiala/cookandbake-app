@@ -14,6 +14,7 @@ import com.pingwinek.jens.cookandbake.R
 import com.pingwinek.jens.cookandbake.uiComponents.PingwinekCooksComposableHelpers
 import com.pingwinek.jens.cookandbake.uiComponents.pingwinekCooks.PingwinekCooksAppTheme
 import com.pingwinek.jens.cookandbake.uiComponents.pingwinekCooks.PingwinekCooksScaffold
+import com.pingwinek.jens.cookandbake.uiComponents.rememberDeviceLayout
 import com.pingwinek.jens.cookandbake.uiComponents.signInActivity.ScaffoldContent
 import com.pingwinek.jens.cookandbake.viewModels.AuthenticationViewModel
 import com.pingwinek.jens.cookandbake.viewModels.UserInfoViewModel
@@ -96,8 +97,11 @@ class SignInActivity : AppCompatActivity() {
 
         setContent {
             PingwinekCooksAppTheme {
+                val deviceLayout = rememberDeviceLayout()
+
                 PingwinekCooksScaffold(
                     title = getString(R.string.profile),
+                    deviceLayout = deviceLayout,
                     showDropDown = true,
                     dropDownOptions = optionItems,
                     selectedNavigationBarItem = PingwinekCooksComposableHelpers.Navigation.LOGIN.ordinal,

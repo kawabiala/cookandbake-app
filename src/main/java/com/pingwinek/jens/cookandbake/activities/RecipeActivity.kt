@@ -39,6 +39,7 @@ import com.pingwinek.jens.cookandbake.uiComponents.recipeActivity.Mode
 import com.pingwinek.jens.cookandbake.uiComponents.recipeActivity.ScreenShowRecipe
 import com.pingwinek.jens.cookandbake.uiComponents.recipeActivity.ShowImage
 import com.pingwinek.jens.cookandbake.uiComponents.recipeActivity.TabMode
+import com.pingwinek.jens.cookandbake.uiComponents.rememberDeviceLayout
 import com.pingwinek.jens.cookandbake.viewModels.RecipeViewModel
 import java.io.File
 
@@ -83,6 +84,7 @@ class RecipeActivity: AppCompatActivity() {
                 val imageGalleryInfosData = recipeModel.imageGalleryInfos.observeAsState()
                 val imageGalleryInfos = imageGalleryInfosData.value ?: listOf()
 
+                val deviceLayout = rememberDeviceLayout()
                 var mode by rememberSaveable() { mutableStateOf(if (recipeModel.recipeId != null) Mode.SHOW_RECIPE else Mode.EDIT_RECIPE)}
                 var tabMode by rememberSaveable() { mutableStateOf(TabMode.INGREDIENTS) }
 
@@ -154,6 +156,7 @@ class RecipeActivity: AppCompatActivity() {
 
                         ScreenShowRecipe(
                             tabMode = tabMode,
+                            deviceLayout = deviceLayout,
                             recipeTitle = recipe?.title ?: "",
                             recipeDescription = recipe?.description ?: "",
                             recipeInstruction = recipe?.instruction ?: "",
@@ -226,6 +229,7 @@ class RecipeActivity: AppCompatActivity() {
 
                         PingwinekCooksScaffold(
                             title = "",
+                            deviceLayout = deviceLayout,
                             optionItemLeft = optionBack,
                             optionItemRight = optionDelete,
                             navigationBarVisible = false,
@@ -257,6 +261,7 @@ class RecipeActivity: AppCompatActivity() {
 
                         PingwinekCooksScaffold(
                             title = "",
+                            deviceLayout = deviceLayout,
                             navigationBarVisible = false,
                             snackbarMessage = exceptionMessage,
                             onHasShownSnackbar = { recipeModel.resetMessage() }
@@ -307,6 +312,7 @@ class RecipeActivity: AppCompatActivity() {
 
                         PingwinekCooksScaffold(
                             title = "",
+                            deviceLayout = deviceLayout,
                             navigationBarVisible = false,
                             snackbarMessage = exceptionMessage,
                             onHasShownSnackbar = { recipeModel.resetMessage() }
@@ -335,6 +341,7 @@ class RecipeActivity: AppCompatActivity() {
 
                         PingwinekCooksScaffold(
                             title = "",
+                            deviceLayout = deviceLayout,
                             navigationBarVisible = false,
                             snackbarMessage = exceptionMessage,
                             onHasShownSnackbar = { recipeModel.resetMessage() }
