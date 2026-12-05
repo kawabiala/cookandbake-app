@@ -1,26 +1,23 @@
 package com.pingwinek.jens.cookandbake.uiComponents.recipeActivity
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -30,8 +27,9 @@ import com.pingwinek.jens.cookandbake.models.Ingredient
 import com.pingwinek.jens.cookandbake.models.Tag
 import com.pingwinek.jens.cookandbake.uiComponents.PingwinekCooksComposableHelpers
 import com.pingwinek.jens.cookandbake.uiComponents.pingwinekCooks.PingwinekCooksTabElement
+import com.pingwinek.jens.cookandbake.uiComponents.pingwinekCooks.SpacerMode
 import com.pingwinek.jens.cookandbake.uiComponents.pingwinekCooks.SpacerSmall
-import kotlinx.coroutines.flow.distinctUntilChanged
+import com.pingwinek.jens.cookandbake.uiComponents.spacing
 
 @Composable
 fun ScaffoldShowRecipe(
@@ -46,7 +44,6 @@ fun ScaffoldShowRecipe(
     ingredients: List<Ingredient>,
     imageGalleryInfos: List<ImageInfo>,
     isLoadingAttachment: Boolean,
-    onTitleInTopBarChanged: (Boolean) -> Unit,
     onIngredientFunctionsMode: (Boolean) -> Unit,
     onAddIngredient: () -> Unit,
     onDeleteIngredient: (String) -> Unit,
@@ -54,7 +51,6 @@ fun ScaffoldShowRecipe(
     onChangeSortIngredient: (Map<Ingredient, Int>) -> Unit,
     onEditIngredient: (String) -> Unit,
     onImageSelected: (String) -> Unit,
-    onAddImage: (Boolean) -> Unit,
     onTabModeChange: (TabMode) -> Unit,
 ) {
 
@@ -95,13 +91,12 @@ fun ScaffoldShowRecipe(
             ShowImageGallery(
                 images = imageGalleryInfos,
                 deviceLayout = deviceLayout,
-                onSelect = onImageSelected,
-                onAddImage = onAddImage
+                onSelect = onImageSelected
             )
         }
     )
 
-    val tabItemsForSmartphonePortrait = remember(ingredients, recipeInstruction, imageGalleryInfos) {
+    val tabItems = remember(ingredients, recipeInstruction, imageGalleryInfos) {
         listOf(
             tabItemIngredients,
             tabItemInstruction,
@@ -109,23 +104,9 @@ fun ScaffoldShowRecipe(
         )
     }
 
-    val tabItemsForSmartphoneLandscape = remember(recipeInstruction, imageGalleryInfos) {
-        listOf(
-            tabItemInstruction,
-            tabItemGallery
-        )
-    }
-
-    val tabModesForSmartphonePortrait = remember {
+    val tabModes = remember {
         listOf(
             TabMode.INGREDIENTS,
-            TabMode.INSTRUCTION,
-            TabMode.IMAGE
-        )
-    }
-
-    val tabModesForSmartphoneLandscape = remember {
-        listOf(
             TabMode.INSTRUCTION,
             TabMode.IMAGE
         )
@@ -144,7 +125,7 @@ fun ScaffoldShowRecipe(
     }
 
     if (deviceLayout == PingwinekCooksComposableHelpers.DeviceLayout.SmartphoneLandscape) {
-        val selectedTabPosition = tabModesForSmartphoneLandscape.indexOf(tabMode).let { index ->
+        val selectedTabPosition = tabModes.indexOf(tabMode).let { index ->
             if (index >= 0) index else 0
         }
         SmartphoneLandscapeLayout(
@@ -156,23 +137,16 @@ fun ScaffoldShowRecipe(
             sortedTags = sortedTags,
             recipeHasAttachment = recipeHasAttachment,
             isLoadingAttachment = isLoadingAttachment,
-            onTitleInTopBarChanged = onTitleInTopBarChanged,
             onAttachmentClicked = onAttachmentClicked,
-            ingredients = ingredients,
-            onIngredientFunctionsMode = onIngredientFunctionsMode,
-            onEditIngredient = onEditIngredient,
-            onAddIngredient = onAddIngredient,
-            onDeleteIngredient = onDeleteIngredient,
-            onChangeSortIngredient = onChangeSortIngredient,
-            tabItems = tabItemsForSmartphoneLandscape,
+            tabItems = tabItems,
             selectedTabPosition = selectedTabPosition,
             onTabPositionChange = { position ->
-                onTabModeChange(tabModesForSmartphoneLandscape[position])
+                onTabModeChange(tabModes[position])
             }
         )
     } else {
         // all other layouts use the SmartphonePortraitLayout
-        val selectedTabPosition = tabModesForSmartphonePortrait.indexOf(tabMode).let { index ->
+        val selectedTabPosition = tabModes.indexOf(tabMode).let { index ->
             if (index >= 0) index else 0
         }
         SmartphonePortraitLayout(
@@ -185,10 +159,10 @@ fun ScaffoldShowRecipe(
             recipeHasAttachment = recipeHasAttachment,
             isLoadingAttachment = isLoadingAttachment,
             onAttachmentClicked = onAttachmentClicked,
-            tabItems = tabItemsForSmartphonePortrait,
+            tabItems = tabItems,
             selectedTabPosition = selectedTabPosition,
             onTabPositionChange = { position ->
-                onTabModeChange(tabModesForSmartphonePortrait[position])
+                onTabModeChange(tabModes[position])
             }
         )
     }
@@ -237,7 +211,7 @@ fun SmartphonePortraitLayout(
         SpacerSmall()
 
         PingwinekCooksTabElement(
-            backgroundColor = MaterialTheme.colorScheme.surfaceContainer,
+            //backgroundColor = MaterialTheme.colorScheme.surfaceContainer,
             paddingLeft = paddingLeft,
             paddingRight = paddingRight,
             selectedItem = selectedTabPosition,
@@ -257,50 +231,11 @@ fun SmartphoneLandscapeLayout(
     sortedTags: List<String>,
     recipeHasAttachment: Boolean,
     isLoadingAttachment: Boolean,
-    onTitleInTopBarChanged: (Boolean) -> Unit,
     onAttachmentClicked: () -> Unit,
-    ingredients: List<Ingredient>,
-    onIngredientFunctionsMode: (Boolean) -> Unit,
-    onEditIngredient: (String) -> Unit,
-    onAddIngredient: () -> Unit,
-    onDeleteIngredient: (String) -> Unit,
-    onChangeSortIngredient: (Map<Ingredient, Int>) -> Unit,
     tabItems: List<PingwinekCooksComposableHelpers.PingwinekCooksTabItem>,
     selectedTabPosition: Int,
     onTabPositionChange: (Int) -> Unit
 ) {
-    var headerVisible by remember { mutableStateOf(true) }
-    var headerScrollOffset by remember { mutableIntStateOf(0) }
-    var titleHeight by remember { mutableIntStateOf(Int.MAX_VALUE) }
-
-    val titleInTopBar by remember {
-        derivedStateOf {
-            !headerVisible ||
-                    headerScrollOffset > titleHeight
-        }
-    }
-
-    val onTitleInTopBarCallback by rememberUpdatedState(onTitleInTopBarChanged)
-
-    LaunchedEffect(titleInTopBar) {
-        snapshotFlow { titleInTopBar }
-            .distinctUntilChanged()
-            .collect { inTopBar ->
-                onTitleInTopBarCallback(inTopBar)
-            }
-    }
-
-    val onHeaderVisible: (Boolean) -> Unit = { visible ->
-        headerVisible = visible
-    }
-
-    val onHeaderScrollOffsetChanged: (Int) -> Unit = { offset ->
-        headerScrollOffset = offset
-    }
-
-    val onTitleHeightChanged: (Int) -> Unit = { height ->
-        titleHeight = height
-    }
 
     Column {
         Row(
@@ -308,48 +243,45 @@ fun SmartphoneLandscapeLayout(
                 .padding(
                     top = paddingValues.calculateTopPadding()
                 )
+                .fillMaxHeight()
         ) {
             Column(
                 modifier = Modifier
-                    .weight(4f)
+                    .fillMaxHeight()
+                    .weight(3f)
                     .padding(
-                        start = paddingValues.calculateStartPadding(LayoutDirection.Ltr),
-                        end = paddingValues.calculateEndPadding(LayoutDirection.Ltr)
-                    )
+                        start = paddingLeft,
+                        end = MaterialTheme.spacing.spacerSmall
+                    ),
+                verticalArrangement = Arrangement.Center
             ) {
-                ShowIngredients(
-                    header = {
-                        ShowRecipe(
-                            recipeTitle = recipeTitle,
-                            recipeDescription = recipeDescription,
-                            labels = sortedTags,
-                            hasAttachment = recipeHasAttachment,
-                            isAttachmentLoading = isLoadingAttachment,
-                            onTitleHeightChanged = onTitleHeightChanged,
-                            onAttachmentClicked = onAttachmentClicked,
-                        )
-
-                        SpacerSmall()
-                    },
-                    ingredients = ingredients,
-                    onIngredientsFunctionsMode = onIngredientFunctionsMode,
-                    onHeaderVisible = onHeaderVisible,
-                    onHeaderScrollOffsetChanged = onHeaderScrollOffsetChanged,
-                    onEditIngredient = onEditIngredient,
-                    onAddIngredient = onAddIngredient,
-                    onDeleteIngredient = onDeleteIngredient,
-                    onChangeSort = onChangeSortIngredient
+                ShowRecipe(
+                    recipeTitle = recipeTitle,
+                    recipeDescription = recipeDescription,
+                    labels = sortedTags,
+                    titleMaxLines = 2,
+                    descriptionMaxLines = 2,
+                    hasAttachment = recipeHasAttachment,
+                    isAttachmentLoading = isLoadingAttachment,
+                    onAttachmentClicked = onAttachmentClicked,
                 )
+            }
 
+            Column() {
+                SpacerSmall(spacerMode = SpacerMode.VERTICAL_ONLY)
+
+                VerticalDivider(
+                    modifier = Modifier.fillMaxHeight()
+                )
             }
 
             Column(
                 modifier = Modifier
-                    .weight(6f)
+                    .weight(7f)
             ) {
                 PingwinekCooksTabElement(
-                    backgroundColor = MaterialTheme.colorScheme.surfaceContainer,
-                    paddingLeft = paddingLeft,
+                    //backgroundColor = MaterialTheme.colorScheme.surfaceContainer,
+                    paddingLeft = MaterialTheme.spacing.spacerSmall,
                     paddingRight = paddingRight,
                     selectedItem = selectedTabPosition,
                     onSelectedItemChange = onTabPositionChange,

@@ -1,7 +1,7 @@
 package com.pingwinek.jens.cookandbake.uiComponents.pingwinekCooks
 
 import androidx.compose.material3.Icon
-import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
@@ -18,7 +18,7 @@ fun PingwinekCooksTabRow(
     contentColor: Color = TabRowDefaults.primaryContentColor,
     menuItems: List<PingwinekCooksComposableHelpers.OptionItem>
 ) {
-    PrimaryTabRow(
+    SecondaryTabRow(
         selectedTabIndex = selectedItem,
         containerColor = containerColor,
         contentColor = contentColor

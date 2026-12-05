@@ -2,19 +2,15 @@ package com.pingwinek.jens.cookandbake.uiComponents.recipeActivity
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.requiredWidthIn
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Attachment
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,6 +27,8 @@ fun ShowRecipe(
     recipeTitle: String,
     recipeDescription: String,
     labels: List<String>,
+    titleMaxLines: Int = 1,
+    descriptionMaxLines: Int = 1,
     hasAttachment: Boolean,
     isAttachmentLoading: Boolean,
     onTitleHeightChanged: (Int) -> Unit = {},
@@ -52,10 +50,10 @@ fun ShowRecipe(
             ) {
                 Text(
                     style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
+                    maxLines = titleMaxLines,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.onSizeChanged {
-                        size -> onTitleHeightChanged(size.height)
+                    modifier = Modifier.onSizeChanged { size ->
+                        onTitleHeightChanged(size.height)
                     },
                     text = recipeTitle
                 )
@@ -63,7 +61,7 @@ fun ShowRecipe(
                 if (recipeDescription.isNotEmpty()) {
                     Text(
                         style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 1,
+                        maxLines = descriptionMaxLines,
                         overflow = TextOverflow.Ellipsis,
                         text = recipeDescription
                     )
@@ -71,41 +69,23 @@ fun ShowRecipe(
             }
         }
 
-        SpacerSmall()
+        if (labels.isNotEmpty()) {
+            SpacerSmall()
+            Text(
+                text = labels.joinToString(" • "),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            if (labels.isNotEmpty() || isAttachmentLoading || hasAttachment) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    labels.forEach { label ->
-                        InputChip(
-                            selected = true,
-                            onClick = {},
-                            label = {
-                                Text(
-                                    text = label,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            },
-                            modifier = Modifier
-                                .requiredWidthIn(60.dp, 90.dp),
-                            shape = RoundedCornerShape(16.dp)
-                        )
-                    }
-                    if (hasAttachment) {
-                        AttachmentLabel(
-                            isAttachmentLoading = isAttachmentLoading,
-                            onClick = onAttachmentClicked
-                        )
-                    }
-                }
-            }
+        if (hasAttachment || isAttachmentLoading) {
+            AttachmentLabel(
+                isAttachmentLoading = isAttachmentLoading,
+                onClick = onAttachmentClicked
+            )
         }
     }
 }

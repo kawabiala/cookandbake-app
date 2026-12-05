@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -192,12 +194,14 @@ fun PingwinekCooksScaffold(
         Scaffold(
             modifier = Modifier
                 .padding(bottomPadding),
-            contentWindowInsets = WindowInsets(
+            contentWindowInsets =
+                WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)
+                    .add(WindowInsets(
                 MaterialTheme.spacing.mainWindowPadding.value.toInt(),
                 MaterialTheme.spacing.mainWindowPadding.value.toInt(),
                 MaterialTheme.spacing.mainWindowPadding.value.toInt(),
                 MaterialTheme.spacing.mainWindowPadding.value.toInt(),
-            ),
+            )),
             snackbarHost = {
                 Snackbar(
                     snackbarMessage = snackbarMessage,

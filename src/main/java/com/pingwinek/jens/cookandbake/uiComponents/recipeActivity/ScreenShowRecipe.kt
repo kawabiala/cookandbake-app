@@ -4,25 +4,24 @@ import android.net.Uri
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Attachment
+import androidx.compose.material.icons.filled.Camera
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.res.stringResource
 import com.pingwinek.jens.cookandbake.R
 import com.pingwinek.jens.cookandbake.models.ImageInfo
 import com.pingwinek.jens.cookandbake.models.Ingredient
@@ -59,13 +58,46 @@ fun ScreenShowRecipe(
     onFinish: () -> Unit,
     exceptionMessage: String?,
 ) {
-    var titleInTopBar by remember { mutableStateOf(false) }
-
     var deleteTarget by remember {
         mutableStateOf<DeleteTarget>(DeleteTarget.NONE)
     }
 
     var ingredientsEditMode by remember { mutableStateOf(false) }
+
+    val fabMode by remember(tabMode, ingredientsEditMode) {
+        derivedStateOf {
+            when (tabMode) {
+                TabMode.INGREDIENTS if !ingredientsEditMode -> {
+                    FabMode.ADD_INGREDIENT
+                }
+                TabMode.IMAGE -> {
+                    FabMode.ADD_IMAGE
+                }
+                else -> {
+                    FabMode.NONE
+                }
+            }
+        }
+    }
+
+    val fabIcon = if (fabMode != FabMode.NONE) Icons.Filled.Add else null
+    val fabIconLabel = when (fabMode) {
+        FabMode.NONE -> ""
+        FabMode.ADD_INGREDIENT -> stringResource(R.string.add_ingredient)
+        FabMode.ADD_IMAGE -> stringResource(R.string.more)
+    }
+    val fabMenuItems = listOf(
+        PingwinekCooksComposableHelpers.OptionItem(
+            labelResourceId = R.string.choose_from_gallery,
+            icon = Icons.Filled.Image,
+            onClick = { onAddImage(false) }
+        ),
+        PingwinekCooksComposableHelpers.OptionItem(
+            labelResourceId = R.string.take_picture,
+            icon = Icons.Filled.Camera,
+            onClick = { onAddImage(true) }
+        )
+    )
 
     val attachmentPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -75,8 +107,8 @@ fun ScreenShowRecipe(
         }
     }
 
-    val onTitleInTopBarChanged: (Boolean) -> Unit = {
-        inTopBar -> titleInTopBar = inTopBar
+    val onFabClicked: () -> Unit = {
+        if (fabMode == FabMode.ADD_INGREDIENT) onEditIngredient(null)
     }
 
     val onIngredientFunctionsMode: (Boolean) -> Unit = {
@@ -190,22 +222,6 @@ fun ScreenShowRecipe(
         }
     }.toList()
 
-    val title: @Composable () -> Unit = {
-        if (deviceLayout == PingwinekCooksComposableHelpers.DeviceLayout.SmartphoneLandscape) {
-            AnimatedVisibility(
-                visible = titleInTopBar,
-                enter = fadeIn() + slideInVertically { it / 2 },
-                exit = fadeOut()
-            ) { Text(
-                text = recipeTitle,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            ) }
-        } else {
-          Text("")
-        }
-    }
-
     if (deleteTarget != DeleteTarget.NONE) {
         DeleteDialog(
             deleteTarget = deleteTarget,
@@ -215,13 +231,19 @@ fun ScreenShowRecipe(
     }
 
     PingwinekCooksScaffold(
-        title = title,
         deviceLayout = deviceLayout,
         optionItemLeft = optionBack,
         optionItemMid = optionEditRecipe,
         showDropDown = true,
         dropDownOptions = dropDownOptions,
         navigationBarVisible = false,
+        showFab = fabMode != FabMode.NONE,
+        fabIcon = fabIcon,
+        fabIconLabel = fabIconLabel,
+        fabContainerColor = MaterialTheme.colorScheme.primary,
+        fabIconColor = MaterialTheme.colorScheme.onPrimary,
+        fabMenuItems = if (fabMode == FabMode.ADD_IMAGE) fabMenuItems else listOf(),
+        onFabClicked = onFabClicked,
         snackbarMessage = exceptionMessage,
         onHasShownSnackbar = onHasShownSnackBar
     ) { paddingValues ->
@@ -237,7 +259,6 @@ fun ScreenShowRecipe(
             ingredients = ingredients,
             imageGalleryInfos = imageGalleryInfos,
             isLoadingAttachment = isLoadingAttachment,
-            onTitleInTopBarChanged = onTitleInTopBarChanged,
             onAttachmentClicked = loadAttachment,
             onChangeSortIngredient = bulkUpdateIngredients,
             onEditIngredient = onEditIngredient,
@@ -245,7 +266,6 @@ fun ScreenShowRecipe(
             onDeleteIngredient = onDeleteIngredient,
             onIngredientFunctionsMode = onIngredientFunctionsMode,
             onImageSelected = onImageSelected,
-            onAddImage = onAddImage,
             onTabModeChange = onTabModeChange,
         )
     }
