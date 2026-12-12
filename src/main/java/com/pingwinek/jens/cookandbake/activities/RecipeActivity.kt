@@ -35,7 +35,6 @@ import com.pingwinek.jens.cookandbake.uiComponents.pingwinekCooks.PingwinekCooks
 import com.pingwinek.jens.cookandbake.uiComponents.recipeActivity.EditIngredient
 import com.pingwinek.jens.cookandbake.uiComponents.recipeActivity.EditRecipe
 import com.pingwinek.jens.cookandbake.uiComponents.recipeActivity.EditTags
-import com.pingwinek.jens.cookandbake.uiComponents.recipeActivity.FabMode
 import com.pingwinek.jens.cookandbake.uiComponents.recipeActivity.Mode
 import com.pingwinek.jens.cookandbake.uiComponents.recipeActivity.ScreenShowRecipe
 import com.pingwinek.jens.cookandbake.uiComponents.recipeActivity.ShowImage
@@ -269,6 +268,7 @@ class RecipeActivity: AppCompatActivity() {
                         ) { paddingValues ->
                             EditRecipe(
                                 paddingValues = paddingValues,
+                                deviceLayout = deviceLayout,
                                 recipeTitle = recipe?.title ?: "",
                                 recipeDescription = recipe?.description ?: "",
                                 instruction = recipe?.instruction ?: "",
@@ -320,6 +320,7 @@ class RecipeActivity: AppCompatActivity() {
                         ) { paddingValues ->
                             EditIngredient(
                                 paddingValues = paddingValues,
+                                deviceLayout = deviceLayout,
                                 ingredientName = ingredient?.name,
                                 ingredientQuantity = ingredient?.quantity,
                                 ingredientQuantityVerbal = ingredient?.quantityVerbal,

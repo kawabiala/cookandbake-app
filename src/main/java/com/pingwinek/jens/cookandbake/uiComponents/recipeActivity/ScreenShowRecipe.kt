@@ -262,7 +262,6 @@ fun ScreenShowRecipe(
             onAttachmentClicked = loadAttachment,
             onChangeSortIngredient = bulkUpdateIngredients,
             onEditIngredient = onEditIngredient,
-            onAddIngredient = { onEditIngredient(null) },
             onDeleteIngredient = onDeleteIngredient,
             onIngredientFunctionsMode = onIngredientFunctionsMode,
             onImageSelected = onImageSelected,

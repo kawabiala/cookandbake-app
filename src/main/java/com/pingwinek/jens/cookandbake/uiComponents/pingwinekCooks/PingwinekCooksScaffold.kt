@@ -16,7 +16,10 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.RestaurantMenu
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FloatingActionButton
@@ -47,9 +50,12 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.pingwinek.jens.cookandbake.R
 import com.pingwinek.jens.cookandbake.uiComponents.PingwinekCooksComposableHelpers
 import com.pingwinek.jens.cookandbake.uiComponents.spacing
 import java.util.LinkedList
@@ -166,6 +172,13 @@ fun PingwinekCooksScaffold(
         navigationSuiteItems = {
             if (navigationBarVisible) {
                 navigationBarItems.forEachIndexed { index, menuItem ->
+                    val isRail = layoutType == NavigationSuiteType.NavigationRail
+                    val itemModifier = if (isRail && index == 0) {
+                        Modifier.padding(top = 16.dp)
+                    } else {
+                        Modifier
+                    }
+
                     item(
                         selected = selectedNavigationBarItem == index && navigationBarEnabled,
                         onClick = {
@@ -173,16 +186,34 @@ fun PingwinekCooksScaffold(
                             menuItem.onClick()
                         },
                         icon = {
-                            Icon(
-                                imageVector = menuItem.icon,
-                                contentDescription = stringResource(menuItem.labelResourceId)
-                            )
+                            if (isRail) {
+                                Row(
+                                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = menuItem.icon,
+                                        contentDescription = stringResource(menuItem.labelResourceId)
+                                    )
+                                    Text(
+                                        text = stringResource(menuItem.labelResourceId)
+                                    )
+                                }
+                            } else {
+                                Icon(
+                                    imageVector = menuItem.icon,
+                                    contentDescription = stringResource(menuItem.labelResourceId)
+                                )
+                            }
                         },
-                        label = {
-                            Text(
-                                text = stringResource(menuItem.labelResourceId)
-                            )
+                        label = if (isRail) null else {
+                            {
+                                Text(
+                                    text = stringResource(menuItem.labelResourceId)
+                                )
+                            }
                         },
+                        modifier = itemModifier,
                         enabled = navigationBarEnabled,
                         colors = navigationSuiteItemColors
                     )
@@ -370,6 +401,80 @@ fun FloatingActionButtonMenu(
             onClick = onFabClicked
         ) {
             Icon(imageVector = fabIcon, contentDescription = fabIconLabel)
+        }
+    }
+}
+
+@Preview(
+    name = "Portrait Navigation Bar",
+    device = "id:pixel_9",
+    showBackground = true
+)
+@Composable
+fun PreviewPingwinekCooksScaffoldPortrait() {
+    val navItems = listOf(
+        PingwinekCooksComposableHelpers.OptionItem(
+            labelResourceId = R.string.recipes,
+            icon = Icons.Outlined.RestaurantMenu,
+            onClick = {}
+        ),
+        PingwinekCooksComposableHelpers.OptionItem(
+            labelResourceId = R.string.profile,
+            icon = Icons.Outlined.Person,
+            onClick = {}
+        )
+    )
+
+    PingwinekCooksAppTheme {
+        PingwinekCooksScaffold(
+            title = "Cook & Bake",
+            deviceLayout = PingwinekCooksComposableHelpers.DeviceLayout.SmartphonePortrait,
+            navigationBarVisible = true,
+            navigationBarEnabled = true,
+            navigationBarItems = navItems,
+            selectedNavigationBarItem = 0
+        ) { paddingValues ->
+            Text(
+                text = "Scaffold Content Area (Portrait)",
+                modifier = Modifier.padding(paddingValues)
+            )
+        }
+    }
+}
+
+@Preview(
+    name = "Landscape Navigation Rail",
+    device = "spec:parent=pixel_9,orientation=landscape",
+    showBackground = true
+)
+@Composable
+fun PreviewPingwinekCooksScaffoldLandscape() {
+    val navItems = listOf(
+        PingwinekCooksComposableHelpers.OptionItem(
+            labelResourceId = R.string.recipes,
+            icon = Icons.Outlined.RestaurantMenu,
+            onClick = {}
+        ),
+        PingwinekCooksComposableHelpers.OptionItem(
+            labelResourceId = R.string.profile,
+            icon = Icons.Outlined.Person,
+            onClick = {}
+        )
+    )
+
+    PingwinekCooksAppTheme {
+        PingwinekCooksScaffold(
+            title = "Cook & Bake",
+            deviceLayout = PingwinekCooksComposableHelpers.DeviceLayout.SmartphoneLandscape,
+            navigationBarVisible = true,
+            navigationBarEnabled = true,
+            navigationBarItems = navItems,
+            selectedNavigationBarItem = 0
+        ) { paddingValues ->
+            Text(
+                text = "Scaffold Content Area (Landscape Rail)",
+                modifier = Modifier.padding(paddingValues)
+            )
         }
     }
 }

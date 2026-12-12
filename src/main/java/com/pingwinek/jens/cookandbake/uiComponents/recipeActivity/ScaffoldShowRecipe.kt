@@ -45,7 +45,6 @@ fun ScaffoldShowRecipe(
     imageGalleryInfos: List<ImageInfo>,
     isLoadingAttachment: Boolean,
     onIngredientFunctionsMode: (Boolean) -> Unit,
-    onAddIngredient: () -> Unit,
     onDeleteIngredient: (String) -> Unit,
     onAttachmentClicked: () -> Unit,
     onChangeSortIngredient: (Map<Ingredient, Int>) -> Unit,
@@ -66,7 +65,6 @@ fun ScaffoldShowRecipe(
                 ingredients = ingredients,
                 onIngredientsFunctionsMode = onIngredientFunctionsMode,
                 onEditIngredient = onEditIngredient,
-                onAddIngredient = onAddIngredient,
                 onDeleteIngredient = onDeleteIngredient,
                 onChangeSort = onChangeSortIngredient
             )
@@ -267,7 +265,7 @@ fun SmartphoneLandscapeLayout(
                 )
             }
 
-            Column() {
+            Column {
                 SpacerSmall(spacerMode = SpacerMode.VERTICAL_ONLY)
 
                 VerticalDivider(

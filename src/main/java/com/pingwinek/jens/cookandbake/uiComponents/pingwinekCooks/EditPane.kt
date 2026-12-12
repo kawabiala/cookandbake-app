@@ -2,11 +2,16 @@ package com.pingwinek.jens.cookandbake.uiComponents.pingwinekCooks
 
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
@@ -26,6 +31,7 @@ fun EditPane(
     cancelButtonColors: ButtonColors = ButtonDefaults.filledTonalButtonColors(),
     saveButtonColors: ButtonColors = ButtonDefaults.buttonColors(),
     isSaveEnabled: Boolean = true,
+    isScrollable: Boolean = true,
     onCancel: () -> Unit,
     onSave: () -> Unit,
     content: @Composable () -> Unit
@@ -33,6 +39,7 @@ fun EditPane(
     Column(
         modifier = Modifier
             .padding(paddingValues)
+            .fillMaxHeight()
     ) {
         SpacerSmall()
 
@@ -58,7 +65,22 @@ fun EditPane(
 
         SpacerMedium()
 
-        content()
+        Box(
+            modifier = if (isScrollable) {
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .imePadding()
+            } else {
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .imePadding()
+            }
+        ) {
+            content()
+        }
     }
 }
 

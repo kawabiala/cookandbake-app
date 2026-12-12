@@ -1,7 +1,8 @@
 package com.pingwinek.jens.cookandbake.uiComponents.recipeActivity
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -52,16 +53,17 @@ fun EditTags(
 
     EditPane(
         paddingValues = paddingValues,
+        isScrollable = false,
         onCancel = onClose,
         onSave = { onSave(tags) }
     ) {
-
-        LazyColumn {
+        LazyColumn(
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             items(
                 items = tagList,
                 key = { pair -> pair.first.id }
             ) { pair ->
-
                 val tag = pair.first
                 val selected = pair.second
 
@@ -75,8 +77,7 @@ fun EditTags(
                             overflow = TextOverflow.Ellipsis
                         )
                     },
-                    modifier = Modifier
-                        .width(180.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     leadingIcon = {
                         if (selected) {
                             Icon(
