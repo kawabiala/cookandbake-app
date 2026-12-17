@@ -1,12 +1,16 @@
 package com.pingwinek.jens.cookandbake.uiComponents.recipeActivity
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -19,11 +23,17 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -52,20 +62,13 @@ fun ShowImage(
     ) {
 
         if (imageInfo != null) {
-            Row(
+            ZoomableImage(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .weight(1f)
                     .background(bgColor),
-                horizontalArrangement = Arrangement.Center,
-            ) {
-                AsyncImage(
-                    model = imageInfo.downloadUri,
-                    contentDescription = imageInfo.imageName,
-                    placeholder = painterResource(R.drawable.modern_flat_icon_landscape_203633_11062),
-                    error = painterResource(R.drawable.modern_flat_icon_landscape_203633_11062),
-                    modifier = Modifier
-                )
-            }
+                imageInfo = imageInfo
+            )
 
             SpacerSmall()
 
@@ -91,6 +94,56 @@ fun ShowImage(
                 }
             }
         }
+    }
+}
+
+@Composable
+fun ZoomableImage(
+    modifier: Modifier = Modifier,
+    imageInfo: ImageInfo
+) {
+    var scale by remember { mutableFloatStateOf(1f) }
+    var offset by remember { mutableStateOf(Offset.Zero)}
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .clipToBounds()
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onDoubleTap = { tapOffset ->
+                        if (scale > 1f) {
+                            scale = 1f
+                            offset = Offset.Zero
+                        } else {
+                            scale = 5f
+                            val center = Offset(size.width / 2f, size.height / 2f)
+                            offset = (center - tapOffset) * (scale - 1f)
+                        }
+                    }
+                )
+            }
+            .pointerInput(Unit) {
+                detectTransformGestures { _, pan, zoom, _ ->
+                    scale = (scale * zoom).coerceIn(1f, 5f)
+                    offset = if (scale == 1f) Offset.Zero else offset + pan
+                }
+            }
+    ) {
+        AsyncImage(
+            model = imageInfo.downloadUri,
+            contentDescription = imageInfo.imageName,
+            contentScale = ContentScale.Fit,
+            placeholder = painterResource(R.drawable.modern_flat_icon_landscape_203633_11062),
+            error = painterResource(R.drawable.modern_flat_icon_landscape_203633_11062),
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                    translationX = offset.x
+                    translationY = offset.y
+                }
+        )
     }
 }
 

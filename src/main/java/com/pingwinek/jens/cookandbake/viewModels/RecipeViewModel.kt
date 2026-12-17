@@ -240,6 +240,19 @@ class RecipeViewModel(application: Application) : AndroidViewModel(application),
         privateAvailableTagListData.postValue(tags)
     }
 
+    fun newIngredient(name: String, quantity: Double?, quantityVerbal:String?, unity: String?, isGroupHeader: Boolean) {
+        if (name.isEmpty()) {
+            return
+        }
+
+        recipeData.value?.let { recipe ->
+            viewModelScope.launch(Dispatchers.IO) {
+                ingredientRepository.new(recipe.id, quantity, quantityVerbal, unity, name, nextSort(), isGroupHeader)
+                loadIngredients()
+            }
+        }
+    }
+
     override fun onCleared() {
         super.onCleared()
         recipeRepository.unregisterQueueListener(this)
@@ -293,27 +306,6 @@ class RecipeViewModel(application: Application) : AndroidViewModel(application),
         }
     }
 
-    fun saveIngredient(id: String?, name: String, quantity: Double?, quantityVerbal:String?, unity: String?, sort: Int, isGroupHeader: Boolean) {
-        if (name.isEmpty()) {
-            return
-        }
-
-        recipeData.value?.let { recipe ->
-            viewModelScope.launch(Dispatchers.IO) {
-                if (id.isNullOrEmpty()) {
-                    ingredientRepository.new(recipe.id, quantity, quantityVerbal, unity, name, sort, isGroupHeader)
-                } else {
-                    ingredientListData.value?.find { ingredient ->
-                        ingredient.id == id
-                    }?.let { ingredient ->
-                        ingredientRepository.update(ingredient, quantity, quantityVerbal, unity, name, sort, isGroupHeader)
-                    }
-                }
-                loadIngredients()
-            }
-        }
-    }
-
     fun updateImageName(imageId: String, imageName: String) {
         recipeData.value?.let { recipe ->
             viewModelScope.launch(Dispatchers.IO) {
@@ -332,6 +324,21 @@ class RecipeViewModel(application: Application) : AndroidViewModel(application),
         }
     }
 
+    fun updateIngredient(id: String, name: String, quantity: Double?, quantityVerbal:String?, unity: String?, sort: Int, isGroupHeader: Boolean) {
+        if (name.isEmpty()) {
+            return
+        }
+
+        viewModelScope.launch(Dispatchers.IO) {
+            ingredientListData.value?.find { ingredient ->
+                ingredient.id == id
+            }?.let { ingredient ->
+                ingredientRepository.update(ingredient, quantity, quantityVerbal, unity, name, sort, isGroupHeader)
+            }
+            loadIngredients()
+        }
+    }
+
     private fun mapActionMessage(actionMessage: RecipeRepository.RecipeExceptionMessage): String {
         return when (actionMessage) {
             RecipeRepository.RecipeExceptionMessage.ATTACHMENT_DELETE_FAILED -> { getString(R.string.attachmentDeleteFailed) }
@@ -344,6 +351,12 @@ class RecipeViewModel(application: Application) : AndroidViewModel(application),
             RecipeRepository.RecipeExceptionMessage.RECIPE_LIST_LOAD_FAILED -> { getString(R.string.recipeListLoadingFailed) }
             RecipeRepository.RecipeExceptionMessage.RECIPE_UPDATE_FAILED -> { getString(R.string.recipeUpdateFailed) }
         }
+    }
+
+    private fun nextSort(): Int {
+        return ingredientListData.value?.maxByOrNull { ingredient ->
+            ingredient.sort
+        }?.sort?.let { it + 1 } ?: 0
     }
 
     private suspend fun updateIngredient(ingredient: Ingredient, sort: Int) {

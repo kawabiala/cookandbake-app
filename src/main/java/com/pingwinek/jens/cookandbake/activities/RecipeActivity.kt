@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.util.Log
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.PickVisualMediaRequest
@@ -21,9 +22,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.FileProvider
+import androidx.core.content.edit
 import androidx.lifecycle.ViewModelProvider
 import com.pingwinek.jens.cookandbake.BuildConfig
 import com.pingwinek.jens.cookandbake.EXTRA_RECIPE_ID
+import com.pingwinek.jens.cookandbake.PREFS_APP_STATE
+import com.pingwinek.jens.cookandbake.PREF_LAST_RECIPE_ID
 import com.pingwinek.jens.cookandbake.R
 import com.pingwinek.jens.cookandbake.models.FileInfo
 import com.pingwinek.jens.cookandbake.models.Ingredient
@@ -47,6 +51,7 @@ import java.io.File
 class RecipeActivity: AppCompatActivity() {
 
     private lateinit var recipeModel: RecipeViewModel
+    private var isReturningToRecipeList = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -59,6 +64,13 @@ class RecipeActivity: AppCompatActivity() {
         if (intent.hasExtra(EXTRA_RECIPE_ID)) {
             intent.extras?.getString(EXTRA_RECIPE_ID)?.let { id ->
                 recipeModel.recipeId = id
+                saveLastRecipeId(id)
+            }
+        }
+
+        recipeModel.recipeData.observe(this) { recipe ->
+            if ((!isReturningToRecipeList) && (recipe != null) && recipe.id.isNotEmpty()) {
+                saveLastRecipeId(recipe.id)
             }
         }
 
@@ -70,6 +82,10 @@ class RecipeActivity: AppCompatActivity() {
 
         setContent {
             PingwinekCooksAppTheme {
+
+                BackHandler {
+                    finishToRecipeList()
+                }
 
                 val exceptionMessage by recipeModel.message.observeAsState()
 
@@ -127,7 +143,7 @@ class RecipeActivity: AppCompatActivity() {
 
                         val deleteRecipe: () -> Unit = {
                             recipeModel.deleteRecipe()
-                            finish()
+                            finishToRecipeList()
                         }
 
                         val onEditIngredient: (String?) -> Unit = { ingredientId ->
@@ -179,7 +195,7 @@ class RecipeActivity: AppCompatActivity() {
                             onTabModeChange = { changedTabMode -> tabMode = changedTabMode },
                             onShareRecipe = { startActivity(getShareRecipeIntent()) },
                             onHasShownSnackBar = { recipeModel.resetMessage() },
-                            onFinish = { finish() },
+                            onFinish = { finishToRecipeList() },
                             exceptionMessage = exceptionMessage,
                         )
                     }
@@ -255,7 +271,7 @@ class RecipeActivity: AppCompatActivity() {
                             if (recipeModel.recipeId != null) {
                                 mode = Mode.SHOW_RECIPE
                             } else {
-                                finish()
+                                finishToRecipeList()
                             }
                         }
 
@@ -284,31 +300,38 @@ class RecipeActivity: AppCompatActivity() {
                             derivedStateOf { findIngredient(ingredients, ingredientIdTemp) }
                         }
 
-                        val ingredientSortMax by remember(ingredients) {
-                            derivedStateOf {
-                                ingredients.maxOfOrNull { ingredient ->
-                                    ingredient.sort
-                                }
-                            }
-                        }
-
                         val onCancel: () -> Unit = {
                             ingredientIdTemp = null
                             mode = Mode.SHOW_RECIPE
                         }
 
                         val onSave: (String, Double?, String?, String?, Boolean) -> Unit = { name, quantity, quantityVerbal, unity, isGroupHeader ->
-                                recipeModel.saveIngredient(
-                                    id = ingredientIdTemp,
+                            if (ingredientIdTemp == null) {
+                                recipeModel.newIngredient(
                                     name = name,
                                     quantity = quantity,
                                     quantityVerbal = quantityVerbal,
                                     unity = unity,
-                                    sort = ingredient?.sort ?: ingredientSortMax ?: -1,
                                     isGroupHeader = isGroupHeader
                                 )
-                                ingredientIdTemp = null
-                                mode = Mode.SHOW_RECIPE
+                            } else {
+                                ingredients.find { ingredient ->
+                                    ingredient.id == ingredientIdTemp
+                                }?.let {
+                                    recipeModel.updateIngredient(
+                                        id = ingredientIdTemp!!,
+                                        name = name,
+                                        quantity = quantity,
+                                        quantityVerbal = quantityVerbal,
+                                        unity = unity,
+                                        sort = it.sort,
+                                        isGroupHeader = isGroupHeader
+                                    )
+                                }
+                            }
+
+                            ingredientIdTemp = null
+                            mode = Mode.SHOW_RECIPE
                         }
 
                         PingwinekCooksScaffold(
@@ -367,6 +390,27 @@ class RecipeActivity: AppCompatActivity() {
         super.onResume()
         recipeModel.invalidateImageGallery()
         recipeModel.loadData()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        if (!isReturningToRecipeList) {
+            recipeModel.recipeId?.let { saveLastRecipeId(it) }
+        }
+    }
+
+    private fun saveLastRecipeId(recipeId: String) {
+        getSharedPreferences(PREFS_APP_STATE, MODE_PRIVATE).edit {
+            putString(PREF_LAST_RECIPE_ID, recipeId)
+        }
+    }
+
+    private fun finishToRecipeList() {
+        isReturningToRecipeList = true
+        getSharedPreferences(PREFS_APP_STATE, MODE_PRIVATE).edit {
+            remove(PREF_LAST_RECIPE_ID)
+        }
+        finish()
     }
 
     private fun getShareRecipeIntent(): Intent {

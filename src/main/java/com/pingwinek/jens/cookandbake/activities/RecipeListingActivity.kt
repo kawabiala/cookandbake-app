@@ -27,6 +27,8 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.ViewModelProvider
 import com.pingwinek.jens.cookandbake.EXTRA_RECIPE_ID
+import com.pingwinek.jens.cookandbake.PREFS_APP_STATE
+import com.pingwinek.jens.cookandbake.PREF_LAST_RECIPE_ID
 import com.pingwinek.jens.cookandbake.PingwinekCooksApplication
 import com.pingwinek.jens.cookandbake.R
 import com.pingwinek.jens.cookandbake.lib.AuthService
@@ -131,7 +133,7 @@ class RecipeListingActivity : AppCompatActivity() {
             startSignInActivity()
         }
 
-        val onOpenRecipe: (String) -> Unit = {
+        val onOpenRecipe: (String?) -> Unit = {
             openRecipeItem(it)
         }
 
@@ -226,7 +228,7 @@ class RecipeListingActivity : AppCompatActivity() {
                         fabIconLabel = getString(R.string.add_recipe),
                         fabContainerColor = MaterialTheme.colorScheme.primary,
                         fabIconColor = MaterialTheme.colorScheme.onPrimary,
-                        onFabClicked = { openRecipeItem(null) }
+                        onFabClicked = { onOpenRecipe(null) }
                     ) { paddingValues ->
                         ScaffoldContent(
                             paddingValues = paddingValues,
@@ -241,6 +243,17 @@ class RecipeListingActivity : AppCompatActivity() {
                     }
                 }
             }
+        }
+
+        if (savedInstanceState == null) {
+            openLastRecipeIfPresent()
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if ((intent.action == Intent.ACTION_MAIN) && intent.hasCategory(Intent.CATEGORY_LAUNCHER)) {
+            openLastRecipeIfPresent()
         }
     }
 
@@ -270,6 +283,14 @@ class RecipeListingActivity : AppCompatActivity() {
     }
 */
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+
+    private fun openLastRecipeIfPresent() {
+        val lastRecipeId = getSharedPreferences(PREFS_APP_STATE, MODE_PRIVATE)
+            .getString(PREF_LAST_RECIPE_ID, null)
+        if (!lastRecipeId.isNullOrEmpty()) {
+            openRecipeItem(lastRecipeId)
+        }
+    }
 
     private fun openRecipeItem(itemId: String?) {
         val intent = Intent(this, RecipeActivity::class.java)
